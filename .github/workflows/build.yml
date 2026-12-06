@@ -62,7 +62,8 @@ name: libmpv for Windows and macOS
 #                  universal xcframework per library; the archive, one zip per xcframework for Swift Package Manager,
 #                  and BUILDINFO-macos.txt; the frameworks checked first: no function looked up at run time that no
 #                  library defines (macos/check_undefined.py), and a y4m read, 8 and 10 bit, from a file and over HTTP
-#                  with exact seeks, on each architecture the runner runs (macos/check_y4m.py)
+#                  with exact seeks, and two streams stacked by lavfi-complex and hstack, on each architecture the
+#                  runner runs (macos/check_y4m.py run and hstack)
 #   macos-publish  the release libmpv-macos-<date>-<run>, never marked latest; the run summary prints the lines to paste
 #                  into the Package.swift of media_kit_libs_macos_video
 # The macOS build takes FFmpeg and mpv from macos/packages.lock.nix, never from the ffmpeg_ref and mpv_ref inputs, which
@@ -875,6 +876,10 @@ jobs:
             # summary, its line in BUILDINFO-macos.txt (Immuch360's tests read it there). The shell runs with pipefail
             python3 "$GITHUB_WORKSPACE/builds/macos/check_y4m.py" run --zips ../dist/*.zip \
               --summary "$RUNNER_TEMP/y4m-check.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+            # The two streams of a raw 360 camera file stacked in one player, as Immuch360's 360 player does on macOS:
+            # a file and a second one as an external file, lavfi-complex "[vid1] [vid2] hstack [vo]", frame for frame
+            python3 "$GITHUB_WORKSPACE/builds/macos/check_y4m.py" hstack --zips ../dist/*.zip \
+              --summary "$RUNNER_TEMP/hstack-check.txt" | tee -a "$GITHUB_STEP_SUMMARY"
           else
             tar -czhf "../dist/$MACOS_TARGET.tar.gz" -C result .
           fi
@@ -899,6 +904,9 @@ jobs:
             if [ -f "$RUNNER_TEMP/y4m-check.txt" ]; then
               echo
               cat "$RUNNER_TEMP/y4m-check.txt"
+            fi
+            if [ -f "$RUNNER_TEMP/hstack-check.txt" ]; then
+              cat "$RUNNER_TEMP/hstack-check.txt"
             fi
           } > ../dist/BUILDINFO-macos.txt
           cat ../dist/BUILDINFO-macos.txt

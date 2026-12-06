@@ -309,7 +309,13 @@ class MacosFfmpeg(unittest.TestCase):
                  if m]
         self.assertEqual(sorted(added), ['--enable-decoder=mlp', '--enable-decoder=rawvideo',
                                          '--enable-decoder=truehd', '--enable-demuxer=yuv4mpegpipe',
-                                         '--enable-parser=mlp'])
+                                         '--enable-filter=hstack', '--enable-parser=mlp'])
+
+    def test_the_two_streams_of_a_raw_360_file_can_be_stacked(self):
+        # Immuch360's 360 player stacks the two streams of a raw camera file in one player on macOS, as on Linux:
+        # lavfi-complex "[vid1] [vid2] hstack [vo]" (desktop parity lot S2); the default flavour had overlay and
+        # equalizer only, and the graph failed with "No such filter: 'hstack'"
+        self.assertIn('--enable-filter=hstack', meson_list(meson_text(), 'video_default_options'))
 
     def test_the_audio_of_uhd_blu_ray_remuxes_is_decoded(self):
         audio = meson_list(meson_text(), 'audio_default_options')
@@ -405,6 +411,33 @@ class Y4mCheck(unittest.TestCase):
         path.write_text(json.dumps(report))
         extra = ['--http', '--ranges', *map(str, ranges)] if ranges is not None else []
         return self.script('evaluate', str(path), '--depth', str(depth), *extra)
+
+    def evaluate_hstack(self, report: dict) -> subprocess.CompletedProcess:
+        path = self.folder / 'stack.json'
+        path.write_text(json.dumps(report))
+        return self.script('evaluate-hstack', str(path))
+
+    def stack_report(self) -> dict:
+        """The report of a libmpv that stacks the fixture and a second file 30 luma levels brighter with
+        lavfi-complex "[vid1] [vid2] hstack [vo]": twice as wide, the centre half of each file"""
+        offset = 30 * 255 / 219
+
+        def frame(k: int) -> dict:
+            return {'w': 2 * WIDTH, 'h': HEIGHT, 'bgr': [grey(k) + offset / 2] * 3}
+
+        return {**good_report(8), 'video-params/w': str(2 * WIDTH), 'firstFrame': frame(0), 'forwardFrame': frame(24),
+                'backFrame': frame(8)}
+
+    def test_a_libmpv_that_stacks_two_streams_passes_and_one_without_hstack_fails(self):
+        # Immuch360's 360 player stacks the two streams of a raw camera file on macOS (desktop parity lot S2)
+        run = self.evaluate_hstack(self.stack_report())
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        refused = self.evaluate_hstack({**self.stack_report(), 'error': 'loading failed',
+                                        'log': "[error] ffmpeg: AVFilterGraph: No such filter: 'hstack'"})
+        self.assertEqual(refused.returncode, 1, refused.stdout)
+        self.assertIn("No such filter: 'hstack'", refused.stdout)
+        alone = self.evaluate_hstack({**good_report(8)})
+        self.assertEqual(alone.returncode, 1, alone.stdout)
 
     def test_the_fixtures_are_y4m_as_the_av2_decoder_writes_them(self):
         for depth in (8, 10):

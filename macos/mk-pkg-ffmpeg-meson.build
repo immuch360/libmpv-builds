@@ -266,6 +266,7 @@ video_default_options = [
     '--enable-hwaccel=mpeg2_videotoolbox',
     '--enable-hwaccel=mpeg4_videotoolbox',
     '--enable-hwaccel=vp9_videotoolbox',
+    '--enable-filter=hstack', # Immuch360: the two streams of a raw 360 camera file side by side in one frame (lavfi-complex)
 ]
 
 audio_full_options = [
