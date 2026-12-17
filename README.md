@@ -5,7 +5,7 @@
 [![Windows release](https://img.shields.io/github/v/release/immuch360/libmpv-builds?filter=libmpv-windows-*&label=windows&display_name=tag)](https://github.com/immuch360/libmpv-builds/releases)
 [![macOS release](https://img.shields.io/github/v/release/immuch360/libmpv-builds?filter=libmpv-macos-*&label=macos&display_name=tag)](https://github.com/immuch360/libmpv-builds/releases)
 [![Android release](https://img.shields.io/github/v/release/immuch360/libmpv-builds?filter=libmpv-android-*&label=android&display_name=tag)](android/README.md)
-[![Recipe licence: MIT](https://img.shields.io/badge/recipe-MIT-blue)](LICENSE)
+[![Repository licence: MIT](https://img.shields.io/badge/repository-MIT-blue)](LICENSE)
 [![Archives: LGPL-3.0-or-later](https://img.shields.io/badge/archives-LGPL--3.0--or--later-blue)](NOTICES.md)
 
 Reproducible builds of libmpv, mpv's player library with FFmpeg, for Windows x64 and arm64 and for macOS. Every
